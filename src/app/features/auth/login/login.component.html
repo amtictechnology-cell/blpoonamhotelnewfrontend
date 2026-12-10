@@ -1,0 +1,174 @@
+<div class="login-page">
+  <div class="login-shell">
+    <section class="brand-panel">
+      <div class="brand-header">
+        <div class="logo-mark">
+          <mat-icon>hotel</mat-icon>
+        </div>
+        <div>
+          <h1>BL Poonam Hotel</h1>
+          <p>Good Food, Stay Comfort</p>
+        </div>
+      </div>
+
+      <div class="our-branch-block">
+        <span class="our-branch-title">Our Branch</span>
+        <div class="branch-pills">
+          <span><mat-icon>location_on</mat-icon> Sikar</span>
+          <span><mat-icon>location_on</mat-icon> Gokulpura</span>
+          <span><mat-icon>location_on</mat-icon> Ranoli</span>
+        </div>
+      </div>
+    </section>
+
+    <mat-card class="auth-card" appearance="outlined">
+      <div class="card-head">
+        <h2>Login</h2>
+      </div>
+
+      <form [formGroup]="loginForm" (ngSubmit)="onLogin()" class="auth-form">
+        <div class="role-toggle-wrap">
+          <label class="field-label">Login Role</label>
+          <mat-button-toggle-group
+            formControlName="role"
+            aria-label="Login Role"
+            class="role-toggle-group"
+          >
+            <mat-button-toggle value="OWNER" (click)="selectPresetRole('OWNER')">
+              <mat-icon>admin_panel_settings</mat-icon>
+              Owner
+            </mat-button-toggle>
+            <mat-button-toggle value="STAFF" (click)="selectPresetRole('STAFF')">
+              <mat-icon>badge</mat-icon>
+              Staff
+            </mat-button-toggle>
+          </mat-button-toggle-group>
+        </div>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>{{ loginForm.controls.role.value === 'OWNER' ? 'Owner Mobile Number' : 'Staff Login Mobile Number' }}</mat-label>
+          <mat-icon matPrefix>phone_android</mat-icon>
+          <input
+            matInput
+            formControlName="mobile"
+            maxlength="10"
+            inputmode="numeric"
+          />
+          <button
+            mat-icon-button
+            matSuffix
+            type="button"
+            matTooltip="Fill registered number"
+            (click)="fillRegisteredMobile()"
+            aria-label="Fill registered mobile number"
+          >
+            <mat-icon>auto_fix_high</mat-icon>
+          </button>
+          @if (loginForm.controls.mobile.hasError('required')) {
+            <mat-error>Mobile number is required</mat-error>
+          } @else if (loginForm.controls.mobile.hasError('pattern')) {
+            <mat-error>Enter a valid 10-digit mobile number</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Password</mat-label>
+          <mat-icon matPrefix>lock</mat-icon>
+          <input
+            matInput
+            [type]="hidePassword() ? 'password' : 'text'"
+            formControlName="password"
+            autocomplete="current-password"
+          />
+          <button
+            mat-icon-button
+            matSuffix
+            type="button"
+            (click)="hidePassword.set(!hidePassword())"
+            aria-label="Toggle password visibility"
+          >
+            <mat-icon>{{ hidePassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+          </button>
+          @if (loginForm.controls.password.hasError('required')) {
+            <mat-error>Password is required</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Select Branch</mat-label>
+          <mat-icon matPrefix>storefront</mat-icon>
+          <mat-select formControlName="branchId">
+            @if (loadingBranches()) {
+              <mat-option disabled>Loading branches...</mat-option>
+            }
+            @for (branch of branches(); track branch._id) {
+              <mat-option [value]="branch._id">{{ branch.name }}</mat-option>
+            }
+          </mat-select>
+          @if (loginForm.controls.branchId.hasError('required')) {
+            <mat-error>Please select a branch</mat-error>
+          }
+        </mat-form-field>
+
+        @if (loginForm.controls.role.value === 'STAFF') {
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Staff Name</mat-label>
+            <mat-icon matPrefix>person</mat-icon>
+            <input
+              matInput
+              formControlName="staffName"
+              autocomplete="name"
+            />
+            @if (loginForm.controls.staffName.hasError('required')) {
+              <mat-error>Staff Name is required</mat-error>
+            } @else if (loginForm.controls.staffName.hasError('minlength')) {
+              <mat-error>Minimum 2 characters required</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Your Personal Mobile Number (Unique)</mat-label>
+            <mat-icon matPrefix>smartphone</mat-icon>
+            <input
+              matInput
+              formControlName="staffMobile"
+              maxlength="10"
+              inputmode="numeric"
+            />
+            <mat-hint>Saved uniquely with your name in Staff Login records</mat-hint>
+            @if (loginForm.controls.staffMobile.hasError('required')) {
+              <mat-error>Your personal 10-digit mobile number is required</mat-error>
+            } @else if (loginForm.controls.staffMobile.hasError('pattern')) {
+              <mat-error>Enter a valid 10-digit mobile number</mat-error>
+            }
+          </mat-form-field>
+        }
+
+        @if (errorMessage()) {
+          <div class="error-banner">
+            <mat-icon>error_outline</mat-icon>
+            <span>{{ errorMessage() }}</span>
+          </div>
+        }
+
+        <button
+          mat-flat-button
+          color="primary"
+          type="submit"
+          class="submit-btn"
+          [disabled]="submitting() || loadingBranches()"
+        >
+          <span class="btn-content">
+            @if (submitting()) {
+              <mat-spinner diameter="20"></mat-spinner>
+              <span>Signing In...</span>
+            } @else {
+              <mat-icon>login</mat-icon>
+              <span>Login &amp; Open Dashboard</span>
+            }
+          </span>
+        </button>
+      </form>
+    </mat-card>
+  </div>
+</div>

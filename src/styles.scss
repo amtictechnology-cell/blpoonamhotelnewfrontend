@@ -1,0 +1,153 @@
+@use '@angular/material' as mat;
+
+html {
+  height: 100%;
+  @include mat.theme((
+    color: (
+      primary: mat.$rose-palette,
+      tertiary: mat.$magenta-palette,
+    ),
+    typography: Inter,
+    density: 0,
+  ));
+}
+
+:root {
+  --bl-primary: #db2777;
+  --bl-primary-dark: #9d174d;
+  --bl-primary-deep: #831843;
+  --bl-accent: #ec4899;
+  --bl-accent-soft: #fce7f3;
+  --bl-teal: #be185d;
+  --bl-teal-soft: #fdf2f8;
+  --bl-bg: #fff5f8;
+  --bl-surface: #ffffff;
+  --bl-border: #fbcfe8;
+  --bl-text: #500724;
+  --bl-muted: #9d174d;
+  --bl-danger: #dc2626;
+  --bl-success: #16a34a;
+
+  /* Angular Material 3 Pink Theme Overrides */
+  --mat-sys-primary: #db2777;
+  --mat-sys-on-primary: #ffffff;
+  --mat-sys-primary-container: #fce7f3;
+  --mat-sys-on-primary-container: #831843;
+  --mat-sys-surface: #ffffff;
+  --mat-sys-on-surface: #500724;
+  --mat-sys-outline: #f472b6;
+  --mat-sys-outline-variant: #fbcfe8;
+
+  --mat-card-outlined-container-color: #ffffff;
+  --mat-card-outlined-outline-color: #fbcfe8;
+  --mat-card-outlined-container-shape: 16px;
+  --mat-form-field-outlined-focus-outline-color: #db2777;
+  --mat-form-field-outlined-focus-label-text-color: #db2777;
+  --mat-form-field-outlined-outline-color: #f9a8d4;
+  --mat-form-field-outlined-hover-outline-color: #ec4899;
+  --mat-progress-bar-active-indicator-color: #db2777;
+  --mat-progress-bar-track-color: #fce7f3;
+  --mat-table-background-color: #ffffff;
+  --mat-table-row-item-outline-color: #fce7f3;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--bl-bg);
+  color: var(--bl-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #fdf2f8;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #f9a8d4;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #ec4899;
+}
+
+.spacer {
+  flex: 1 1 auto;
+}
+
+.btn-content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.currency-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.badge-branch {
+  background: #fce7f3;
+  color: #be185d;
+  border: 1px solid #fbcfe8;
+}
+
+.badge-owner {
+  background: #fdf2f8;
+  color: #9d174d;
+  border: 1px solid #f9a8d4;
+}
+
+.badge-staff {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.badge-normal {
+  background: #fce7f3;
+  color: #9d174d;
+}
+
+.badge-quick {
+  background: #fae8ff;
+  color: #86198f;
+}
+
+.pos-snackbar-success {
+  --mdc-snackbar-container-color: #15803d;
+  --mdc-snackbar-supporting-text-color: #ffffff;
+}
+
+.pos-snackbar-error {
+  --mdc-snackbar-container-color: #b91c1c;
+  --mdc-snackbar-supporting-text-color: #ffffff;
+}
+
+.pos-snackbar-info {
+  --mdc-snackbar-container-color: #9d174d;
+  --mdc-snackbar-supporting-text-color: #ffffff;
+}

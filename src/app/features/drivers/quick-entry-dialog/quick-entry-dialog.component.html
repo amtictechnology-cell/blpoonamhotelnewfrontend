@@ -1,0 +1,68 @@
+@if (successState()) {
+  <div class="success-center">
+    <div class="checkmark-circle">
+      <svg class="checkmark" viewBox="0 0 52 52">
+        <circle class="checkmark-ring" cx="26" cy="26" r="25" fill="none" />
+        <path class="checkmark-check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8" />
+      </svg>
+    </div>
+    <h3>Quick Entry Confirmed</h3>
+    <p>{{ successMessage() }}</p>
+  </div>
+} @else {
+  <h2 mat-dialog-title class="dialog-title">
+    <mat-icon>flash_on</mat-icon>
+    <span>Confirm Quick Entry</span>
+  </h2>
+
+  <mat-dialog-content>
+    <div class="confirm-box">
+      <div class="info-row">
+        <span>Driver</span>
+        <strong>#{{ data.driver.serialNumber }} — {{ data.driver.name }}</strong>
+      </div>
+      <div class="info-row">
+        <span>Mobile</span>
+        <strong>{{ data.driver.mobile }}</strong>
+      </div>
+      <div class="info-row">
+        <span>Branch</span>
+        <strong class="branch-tag">{{ branchName }}</strong>
+      </div>
+      <div class="info-row">
+        <span>Amounts</span>
+        <strong>₹0 Party / ₹0 Commission / ₹0 Cash / ₹0 Online</strong>
+      </div>
+    </div>
+
+    @if (errorMessage()) {
+      <div class="error-banner">
+        <mat-icon>error_outline</mat-icon>
+        <span>{{ errorMessage() }}</span>
+      </div>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-stroked-button type="button" [mat-dialog-close]="false" [disabled]="submitting()">
+      Cancel
+    </button>
+    <button
+      mat-flat-button
+      color="primary"
+      type="button"
+      (click)="onConfirm()"
+      [disabled]="submitting()"
+    >
+      <span class="btn-content">
+        @if (submitting()) {
+          <mat-spinner diameter="18"></mat-spinner>
+          <span>Confirming...</span>
+        } @else {
+          <mat-icon>check</mat-icon>
+          <span>Confirm</span>
+        }
+      </span>
+    </button>
+  </mat-dialog-actions>
+}

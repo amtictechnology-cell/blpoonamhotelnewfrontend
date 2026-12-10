@@ -1,0 +1,94 @@
+<h2 mat-dialog-title class="dialog-title">
+  <mat-icon>{{ isEdit ? 'edit' : 'person_add' }}</mat-icon>
+  <span>{{ isEdit ? 'Edit Global Driver' : 'Add New Global Driver' }}</span>
+</h2>
+
+<mat-dialog-content>
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="driver-form">
+    <div class="serial-preview">
+      <span class="label">Global Driver Serial Number</span>
+      <strong>
+        @if (isEdit) {
+          #{{ data?.driver?.serialNumber }}
+        } @else if (serialLoading()) {
+          Loading...
+        } @else if (nextSerialPreview() !== null) {
+          #{{ nextSerialPreview() }}
+        } @else {
+          Auto-generated on Save
+        }
+      </strong>
+    </div>
+
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Driver Name</mat-label>
+      <mat-icon matPrefix>person</mat-icon>
+      <input matInput formControlName="name" placeholder="Enter driver's full name" autofocus />
+      @if (form.controls.name.hasError('required')) {
+        <mat-error>Driver name is required</mat-error>
+      } @else if (form.controls.name.hasError('minlength')) {
+        <mat-error>Minimum 2 characters required</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Driver Mobile Number</mat-label>
+      <mat-icon matPrefix>phone</mat-icon>
+      <input
+        matInput
+        formControlName="mobile"
+        maxlength="10"
+        inputmode="numeric"
+        placeholder="10-digit unique mobile number"
+      />
+      @if (form.controls.mobile.hasError('required')) {
+        <mat-error>Mobile number is required</mat-error>
+      } @else if (form.controls.mobile.hasError('pattern')) {
+        <mat-error>Must be exactly 10 numeric digits</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Car Number (Optional)</mat-label>
+      <mat-icon matPrefix>directions_car</mat-icon>
+      <input
+        matInput
+        formControlName="carNumber"
+        (input)="onCarNumberInput($event)"
+        placeholder="e.g. RJ23TA1234"
+        style="text-transform: uppercase"
+      />
+      <mat-hint>Automatically converted to uppercase</mat-hint>
+    </mat-form-field>
+
+    @if (errorMessage()) {
+      <div class="error-banner">
+        <mat-icon>error_outline</mat-icon>
+        <span>{{ errorMessage() }}</span>
+      </div>
+    }
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-stroked-button type="button" [mat-dialog-close]="null" [disabled]="submitting()">
+    Cancel
+  </button>
+  <button
+    mat-flat-button
+    color="primary"
+    type="button"
+    (click)="onSubmit()"
+    [disabled]="submitting()"
+  >
+    <span class="btn-content">
+      @if (submitting()) {
+        <mat-spinner diameter="18"></mat-spinner>
+        <span>Saving...</span>
+      } @else {
+        <mat-icon>save</mat-icon>
+        <span>{{ isEdit ? 'Update Driver' : 'Save Driver' }}</span>
+      }
+    </span>
+  </button>
+</mat-dialog-actions>

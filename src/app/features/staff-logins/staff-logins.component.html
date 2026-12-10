@@ -1,0 +1,184 @@
+<mat-card class="staff-logins-card" appearance="outlined">
+  <div class="section-header">
+    <div class="section-title-group">
+      <div class="section-icon">
+        <mat-icon>badge</mat-icon>
+      </div>
+      <div>
+        <h2>Staff Login Details &amp; Access Control</h2>
+        <p>Track staff name, personal mobile, login time, and block or unblock access anytime</p>
+      </div>
+    </div>
+
+    <div class="summary-chips">
+      <span class="stat-pill total">Total: {{ summary().totalStaff }}</span>
+      <span class="stat-pill active">Active: {{ summary().activeStaff }}</span>
+      <span class="stat-pill blocked">Blocked: {{ summary().blockedStaff }}</span>
+    </div>
+  </div>
+
+  <div class="controls-row">
+    <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
+      <mat-label>Search Staff Name or Mobile</mat-label>
+      <mat-icon matPrefix>search</mat-icon>
+      <input
+        matInput
+        [ngModel]="searchText()"
+        (ngModelChange)="onSearchChange($event)"
+        placeholder="e.g. Rahul or 9876543210"
+      />
+      @if (searchText()) {
+        <button
+          mat-icon-button
+          matSuffix
+          type="button"
+          aria-label="Clear search"
+          (click)="onSearchChange('')"
+        >
+          <mat-icon>close</mat-icon>
+        </button>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="status-filter" subscriptSizing="dynamic">
+      <mat-label>Access Status</mat-label>
+      <mat-select
+        [value]="statusFilter()"
+        (selectionChange)="onStatusFilterChange($event.value)"
+      >
+        <mat-option value="all">All Staff</mat-option>
+        <mat-option value="active">Active Only</mat-option>
+        <mat-option value="blocked">Blocked Only</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <button
+      mat-stroked-button
+      type="button"
+      class="refresh-btn"
+      [disabled]="loading()"
+      (click)="loadStaffLogins()"
+      matTooltip="Refresh staff login list"
+    >
+      <mat-icon>refresh</mat-icon>
+      <span>Refresh</span>
+    </button>
+  </div>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" class="staff-progress"></mat-progress-bar>
+  }
+
+  @if (errorMessage()) {
+    <div class="error-box">
+      <span>{{ errorMessage() }}</span>
+      <button mat-stroked-button type="button" (click)="loadStaffLogins()">Retry</button>
+    </div>
+  }
+
+  @if (!loading() && staffLogins().length === 0) {
+    <div class="empty-state">
+      <mat-icon>person_search</mat-icon>
+      <p>No staff login records found matching the current filter.</p>
+    </div>
+  } @else if (staffLogins().length > 0) {
+    <div class="table-scroll">
+      <table mat-table [dataSource]="staffLogins()" class="staff-table">
+        <ng-container matColumnDef="staffMember">
+          <th mat-header-cell *matHeaderCellDef>Staff Name</th>
+          <td mat-cell *matCellDef="let row">
+            <div class="staff-identity">
+              <span class="staff-avatar" [class.blocked]="row.isBlocked">
+                {{ getInitial(row.staffName) }}
+              </span>
+              <div class="staff-meta">
+                <strong>{{ row.staffName }}</strong>
+                <small>{{ row.loginCount }} {{ row.loginCount === 1 ? 'login' : 'logins' }}</small>
+              </div>
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="staffMobile">
+          <th mat-header-cell *matHeaderCellDef>Mobile Number</th>
+          <td mat-cell *matCellDef="let row">
+            <span class="mobile-pill">
+              <mat-icon>smartphone</mat-icon>
+              {{ row.staffMobile }}
+            </span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="lastBranchName">
+          <th mat-header-cell *matHeaderCellDef>Branch</th>
+          <td mat-cell *matCellDef="let row">
+            <span class="badge badge-branch">{{ row.lastBranchName || '-' }}</span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="lastLoginAt">
+          <th mat-header-cell *matHeaderCellDef>Last Login Time</th>
+          <td mat-cell *matCellDef="let row">
+            <div class="login-time-cell">
+              <strong>{{ row.lastLoginAt | date:'dd MMM yyyy, hh:mm a' }}</strong>
+              @if (row.isBlocked && row.blockedAt) {
+                <small class="blocked-time">
+                  Blocked: {{ row.blockedAt | date:'dd MMM yyyy, hh:mm a' }}
+                </small>
+              }
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>Status</th>
+          <td mat-cell *matCellDef="let row">
+            @if (row.isBlocked) {
+              <span class="status-badge blocked">
+                <mat-icon>block</mat-icon>
+                Blocked
+              </span>
+            } @else {
+              <span class="status-badge active">
+                <mat-icon>check_circle</mat-icon>
+                Active
+              </span>
+            }
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef class="align-right">Access Control</th>
+          <td mat-cell *matCellDef="let row" class="align-right">
+            @if (row.isBlocked) {
+              <button
+                mat-flat-button
+                type="button"
+                class="unblock-btn"
+                [disabled]="updatingId() === row._id"
+                (click)="toggleBlockStatus(row)"
+              >
+                <mat-icon>lock_open</mat-icon>
+                <span>{{ updatingId() === row._id ? 'Unblocking...' : 'Unblock' }}</span>
+              </button>
+            } @else {
+              <button
+                mat-stroked-button
+                type="button"
+                class="block-btn"
+                [disabled]="updatingId() === row._id"
+                (click)="toggleBlockStatus(row)"
+              >
+                <mat-icon>block</mat-icon>
+                <span>{{ updatingId() === row._id ? 'Blocking...' : 'Block' }}</span>
+              </button>
+            }
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+      </table>
+    </div>
+  }
+</mat-card>

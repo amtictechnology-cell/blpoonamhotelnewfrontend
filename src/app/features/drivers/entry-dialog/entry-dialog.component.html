@@ -1,0 +1,172 @@
+<h2 mat-dialog-title class="dialog-title">
+  <mat-icon>
+    {{ data.mode === 'view' ? 'receipt_long' : data.mode === 'edit' ? 'edit_note' : 'add_card' }}
+  </mat-icon>
+  <span>
+    @if (data.mode === 'view') {
+      Entry #{{ data.entry?.entrySerialNumber }} Details
+    } @else if (data.mode === 'edit') {
+      Edit Entry #{{ data.entry?.entrySerialNumber }}
+    } @else {
+      Create Normal Entry — {{ data.driver.name }} (#{{ data.driver.serialNumber }})
+    }
+  </span>
+</h2>
+
+<mat-dialog-content>
+  @if (data.mode === 'view' && data.entry; as entry) {
+    <div class="view-grid">
+      <div class="view-item"><span>Entry Serial No.</span><strong>#{{ entry.entrySerialNumber }}</strong></div>
+      <div class="view-item"><span>Entry Type</span><strong>{{ entry.entryType }}</strong></div>
+      <div class="view-item"><span>Branch</span><strong>{{ entry.branchName }}</strong></div>
+      <div class="view-item"><span>Date</span><strong>{{ entry.businessDate }}</strong></div>
+      <div class="view-item"><span>Party Amount</span><strong>{{ entry.partyAmount | currency:'INR':'symbol':'1.0-2' }}</strong></div>
+      <div class="view-item"><span>Commission</span><strong>{{ entry.commissionAmount | currency:'INR':'symbol':'1.0-2' }}</strong></div>
+      <div class="view-item"><span>Cash Amount</span><strong>{{ entry.cashAmount | currency:'INR':'symbol':'1.0-2' }}</strong></div>
+      <div class="view-item"><span>Online Amount</span><strong>{{ entry.onlineAmount | currency:'INR':'symbol':'1.0-2' }}</strong></div>
+      <div class="view-item"><span>Created By</span><strong>{{ entry.createdByName }}</strong></div>
+      <div class="view-item"><span>Created Time</span><strong>{{ entry.createdAt | date:'dd MMM yyyy, hh:mm a' }}</strong></div>
+      <div class="view-item full"><span>Notes</span><strong>{{ entry.notes || '-' }}</strong></div>
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="entry-form">
+      <div class="branch-lock-box">
+        <div>
+          <span class="label">Branch (Locked to Authenticated Session)</span>
+          <strong>{{ branchName() }} Branch</strong>
+        </div>
+        <mat-icon>lock</mat-icon>
+      </div>
+
+      <div class="two-col">
+        <mat-form-field appearance="outline">
+          <mat-label>Party Amount (₹)</mat-label>
+          <input
+            matInput
+            type="number"
+            min="0"
+            step="0.01"
+            formControlName="partyAmount"
+            (focus)="clearZeroOnFocus('partyAmount', $event)"
+            (blur)="restoreZeroOnBlur('partyAmount', $event)"
+            (input)="onPartyAmountChange()"
+          />
+          @if (form.controls.partyAmount.hasError('min')) {
+            <mat-error>Cannot be negative</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Commission Amount (₹)</mat-label>
+          <input
+            matInput
+            type="number"
+            min="0"
+            step="0.01"
+            formControlName="commissionAmount"
+            (focus)="clearZeroOnFocus('commissionAmount', $event)"
+            (blur)="restoreZeroOnBlur('commissionAmount', $event)"
+          />
+          @if (form.controls.commissionAmount.hasError('min')) {
+            <mat-error>Cannot be negative</mat-error>
+          }
+        </mat-form-field>
+      </div>
+
+      <div class="payment-mode-wrap">
+        <span class="mode-label">Payment Mode</span>
+        <mat-button-toggle-group
+          [value]="paymentMode()"
+          (change)="onPaymentModeChange($event.value)"
+          class="mode-toggle-group"
+        >
+          <mat-button-toggle value="CASH">
+            <mat-icon>payments</mat-icon>
+            Cash
+          </mat-button-toggle>
+          <mat-button-toggle value="ONLINE">
+            <mat-icon>qr_code_2</mat-icon>
+            Online
+          </mat-button-toggle>
+        </mat-button-toggle-group>
+      </div>
+
+      <div class="two-col">
+        <mat-form-field appearance="outline">
+          <mat-label>Cash Amount (₹)</mat-label>
+          <input matInput type="number" min="0" step="0.01" formControlName="cashAmount" />
+          <button mat-button matSuffix type="button" (click)="fillRemainingCash()">Auto</button>
+          @if (form.controls.cashAmount.hasError('min')) {
+            <mat-error>Cannot be negative</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Online Amount (₹)</mat-label>
+          <input matInput type="number" min="0" step="0.01" formControlName="onlineAmount" />
+          <button mat-button matSuffix type="button" (click)="fillRemainingOnline()">Auto</button>
+          @if (form.controls.onlineAmount.hasError('min')) {
+            <mat-error>Cannot be negative</mat-error>
+          }
+        </mat-form-field>
+      </div>
+
+      <div class="split-status" [class.mismatch]="form.hasError('paymentSplitMismatch')">
+        @if (form.hasError('paymentSplitMismatch')) {
+          <mat-icon>warning</mat-icon>
+          <span>
+            Cash + Online must equal Party Amount (Difference:
+            <strong>{{ splitDifference | currency:'INR':'symbol':'1.0-2' }}</strong>)
+          </span>
+        } @else {
+          <mat-icon>check_circle</mat-icon>
+          <span>Payment split balanced (Cash + Online = Party Amount)</span>
+        }
+      </div>
+
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Entry Date</mat-label>
+        <input matInput type="date" formControlName="entryDate" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Notes (Optional)</mat-label>
+        <input matInput formControlName="notes" placeholder="Party details or remark" />
+      </mat-form-field>
+
+      @if (errorMessage()) {
+        <div class="error-banner">
+          <mat-icon>error_outline</mat-icon>
+          <span>{{ errorMessage() }}</span>
+        </div>
+      }
+    </form>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  @if (data.mode === 'view') {
+    <button mat-flat-button color="primary" [mat-dialog-close]="null">Close</button>
+  } @else {
+    <button mat-stroked-button type="button" [mat-dialog-close]="null" [disabled]="submitting()">
+      Cancel
+    </button>
+    <button
+      mat-flat-button
+      color="primary"
+      type="button"
+      (click)="onSubmit()"
+      [disabled]="submitting() || form.invalid"
+    >
+      <span class="btn-content">
+        @if (submitting()) {
+          <mat-spinner diameter="18"></mat-spinner>
+          <span>Saving...</span>
+        } @else {
+          <mat-icon>check</mat-icon>
+          <span>Done</span>
+        }
+      </span>
+    </button>
+  }
+</mat-dialog-actions>

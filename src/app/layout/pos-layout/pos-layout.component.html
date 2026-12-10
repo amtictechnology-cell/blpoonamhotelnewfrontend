@@ -1,0 +1,157 @@
+<mat-sidenav-container class="pos-container">
+  <mat-sidenav
+    #drawer
+    [mode]="isMobile() ? 'over' : 'side'"
+    [opened]="isMobile() ? mobileMenuOpen() : !sidebarCollapsed()"
+    (closedStart)="mobileMenuOpen.set(false)"
+    class="pos-sidebar"
+  >
+    <div class="sidebar-shell">
+      <div class="sidebar-brand">
+        <div class="brand-icon">
+          <mat-icon>hotel</mat-icon>
+        </div>
+        <div class="brand-text">
+          <span class="hotel-title">BL Poonam Hotel</span>
+          <span class="hotel-sub">Multi-Branch POS</span>
+        </div>
+        @if (isMobile()) {
+          <button
+            mat-icon-button
+            class="mobile-close-btn"
+            (click)="closeMobileMenu()"
+            aria-label="Close Navigation"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        }
+      </div>
+
+      <mat-divider class="sidebar-divider"></mat-divider>
+
+      <div class="sidebar-nav-wrap">
+        <span class="nav-section-label">Main Menu</span>
+
+        <mat-nav-list class="sidebar-nav">
+          <a
+            mat-list-item
+            routerLink="/dashboard"
+            routerLinkActive="nav-active"
+            [routerLinkActiveOptions]="{ exact: true }"
+            (click)="closeMobileMenu()"
+          >
+            <mat-icon matListItemIcon>dashboard</mat-icon>
+            <span matListItemTitle>Dashboard</span>
+          </a>
+
+          <a
+            mat-list-item
+            routerLink="/drivers"
+            routerLinkActive="nav-active"
+            (click)="closeMobileMenu()"
+          >
+            <mat-icon matListItemIcon>directions_car</mat-icon>
+            <span matListItemTitle>Driver</span>
+          </a>
+
+          <a
+            mat-list-item
+            routerLink="/reports"
+            routerLinkActive="nav-active"
+            (click)="closeMobileMenu()"
+          >
+            <mat-icon matListItemIcon>assessment</mat-icon>
+            <span matListItemTitle>Reports</span>
+          </a>
+        </mat-nav-list>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="branch-card">
+          <div class="branch-card-top">
+            <span class="branch-label">Active Branch</span>
+            <span class="branch-status-dot" [class.online]="socketService.connected()"></span>
+          </div>
+          <strong>{{ authService.currentUser()?.branchName || '-' }}</strong>
+          <small>{{ authService.currentUser()?.staffName }} • {{ authService.currentUser()?.role }}</small>
+        </div>
+
+        <button mat-stroked-button class="logout-btn" (click)="logout()">
+          <mat-icon>logout</mat-icon>
+          <span>Logout</span>
+        </button>
+      </div>
+    </div>
+  </mat-sidenav>
+
+  <mat-sidenav-content class="pos-main">
+    <mat-toolbar class="pos-topbar">
+      <button
+        mat-icon-button
+        (click)="toggleSidebar()"
+        aria-label="Toggle Sidebar"
+        class="menu-toggle-btn"
+      >
+        <mat-icon>{{ (isMobile() ? !mobileMenuOpen() : sidebarCollapsed()) ? 'menu' : 'menu_open' }}</mat-icon>
+      </button>
+
+      <div class="topbar-branch">
+        <mat-icon>storefront</mat-icon>
+        <span>{{ authService.currentUser()?.branchName || 'Branch' }} Branch</span>
+      </div>
+
+      <span class="spacer"></span>
+
+      <div
+        class="realtime-pill"
+        [class.online]="socketService.connected()"
+        [matTooltip]="socketService.connected() ? 'Live multi-branch Socket.IO sync active' : 'Reconnecting real-time sync...'"
+      >
+        <span class="dot"></span>
+        <span>{{ socketService.connected() ? 'Live Sync' : 'Offline' }}</span>
+      </div>
+
+      <div class="user-summary">
+        <span class="user-name">{{ authService.currentUser()?.staffName }}</span>
+        <span
+          class="badge"
+          [class.badge-owner]="authService.currentUser()?.role === 'OWNER'"
+          [class.badge-staff]="authService.currentUser()?.role === 'STAFF'"
+        >
+          {{ authService.currentUser()?.role }}
+        </span>
+      </div>
+
+      <button
+        mat-icon-button
+        [matMenuTriggerFor]="profileMenu"
+        aria-label="User Profile Menu"
+        class="profile-avatar-btn"
+      >
+        <span class="avatar-circle">{{ userInitial() }}</span>
+      </button>
+
+      <mat-menu #profileMenu="matMenu">
+        <div class="profile-menu-header">
+          <strong>{{ authService.currentUser()?.staffName }}</strong>
+          @if (authService.currentUser()?.staffMobile) {
+            <small>Staff Mobile: {{ authService.currentUser()?.staffMobile }}</small>
+          } @else {
+            <small>Mobile: {{ authService.currentUser()?.mobile }}</small>
+          }
+          <small>Role: {{ authService.currentUser()?.role }}</small>
+          <small>Branch: {{ authService.currentUser()?.branchName }}</small>
+        </div>
+        <mat-divider></mat-divider>
+        <button mat-menu-item (click)="logout()">
+          <mat-icon color="warn">logout</mat-icon>
+          <span>Logout</span>
+        </button>
+      </mat-menu>
+    </mat-toolbar>
+
+    <main class="pos-content">
+      <router-outlet></router-outlet>
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

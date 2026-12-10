@@ -1,0 +1,308 @@
+<div class="reports-page">
+  <div class="page-header">
+    <div>
+      <h1>POS Financial &amp; Driver Reports</h1>
+      <p>
+        @if (authService.isOwner()) {
+          Consolidated &amp; branch-wise reports across Sikar, Ranoli &amp; Gokulpura
+        } @else {
+          Branch report scoped to {{ authService.currentBranchName() }}
+        }
+      </p>
+    </div>
+
+    <button mat-flat-button color="primary" (click)="exportExcel()" [disabled]="exporting()">
+      <mat-icon>download</mat-icon>
+      {{ exporting() ? 'Exporting Excel...' : 'Export Entries to Excel' }}
+    </button>
+  </div>
+
+  <mat-card class="filter-card" appearance="outlined">
+    <form [formGroup]="filterForm" class="filters-row">
+      @if (authService.isOwner()) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Branch</mat-label>
+          <mat-select formControlName="branchId" (selectionChange)="applyFilters()">
+            <mat-option value="">All Branches</mat-option>
+            @for (b of branches(); track b._id) {
+              <mat-option [value]="b._id">{{ b.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Entry Type</mat-label>
+        <mat-select formControlName="entryType" (selectionChange)="applyFilters()">
+          <mat-option value="">All Types</mat-option>
+          <mat-option value="NORMAL">NORMAL</mat-option>
+          <mat-option value="QUICK">QUICK</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Start Date</mat-label>
+        <input matInput type="date" formControlName="startDate" (change)="applyFilters()" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>End Date</mat-label>
+        <input matInput type="date" formControlName="endDate" (change)="applyFilters()" />
+      </mat-form-field>
+
+      <button mat-stroked-button type="button" (click)="resetFilters()">Reset</button>
+    </form>
+  </mat-card>
+
+  <div class="summary-strip">
+    <div class="sum-chip">
+      <span>Filtered Party Total</span>
+      <strong class="currency-value">{{ entriesSummary().totalPartyAmount | currency:'INR':'symbol':'1.0-2' }}</strong>
+    </div>
+    <div class="sum-chip">
+      <span>Filtered Commission Total</span>
+      <strong class="currency-value">{{ entriesSummary().totalCommissionAmount | currency:'INR':'symbol':'1.0-2' }}</strong>
+    </div>
+    <div class="sum-chip">
+      <span>Filtered Cash</span>
+      <strong class="currency-value">{{ entriesSummary().totalCash | currency:'INR':'symbol':'1.0-2' }}</strong>
+    </div>
+    <div class="sum-chip">
+      <span>Filtered Online</span>
+      <strong class="currency-value">{{ entriesSummary().totalOnline | currency:'INR':'symbol':'1.0-2' }}</strong>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  }
+
+  <mat-card class="tabs-card" appearance="outlined">
+    <mat-tab-group>
+      <mat-tab label="Entries Ledger ({{ entriesTotal() }})">
+        <div class="table-scroll">
+          <table mat-table [dataSource]="entries()" class="report-table">
+            <ng-container matColumnDef="entrySerialNumber">
+              <th mat-header-cell *matHeaderCellDef>Entry Sr.</th>
+              <td mat-cell *matCellDef="let e"><strong>#{{ e.entrySerialNumber }}</strong></td>
+            </ng-container>
+
+            <ng-container matColumnDef="businessDate">
+              <th mat-header-cell *matHeaderCellDef>Date</th>
+              <td mat-cell *matCellDef="let e">{{ e.businessDate }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="entryType">
+              <th mat-header-cell *matHeaderCellDef>Type</th>
+              <td mat-cell *matCellDef="let e">
+                <span
+                  class="badge"
+                  [class.badge-normal]="e.entryType === 'NORMAL'"
+                  [class.badge-quick]="e.entryType === 'QUICK'"
+                >
+                  {{ e.entryType }}
+                </span>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="branchName">
+              <th mat-header-cell *matHeaderCellDef>Branch</th>
+              <td mat-cell *matCellDef="let e">
+                <span class="badge badge-branch">{{ e.branchName }}</span>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="driver">
+              <th mat-header-cell *matHeaderCellDef>Driver</th>
+              <td mat-cell *matCellDef="let e">
+                @if (driverObj(e); as drv) {
+                  <a [routerLink]="['/drivers', drv._id]" class="driver-link">
+                    #{{ drv.serialNumber }} {{ drv.name }}
+                  </a>
+                } @else {
+                  -
+                }
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="partyAmount">
+              <th mat-header-cell *matHeaderCellDef>Party</th>
+              <td mat-cell *matCellDef="let e" class="currency-value">
+                {{ e.partyAmount | currency:'INR':'symbol':'1.0-2' }}
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="commissionAmount">
+              <th mat-header-cell *matHeaderCellDef>Commission</th>
+              <td mat-cell *matCellDef="let e" class="currency-value">
+                {{ e.commissionAmount | currency:'INR':'symbol':'1.0-2' }}
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="cashAmount">
+              <th mat-header-cell *matHeaderCellDef>Cash</th>
+              <td mat-cell *matCellDef="let e" class="currency-value">
+                {{ e.cashAmount | currency:'INR':'symbol':'1.0-2' }}
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="onlineAmount">
+              <th mat-header-cell *matHeaderCellDef>Online</th>
+              <td mat-cell *matCellDef="let e" class="currency-value">
+                {{ e.onlineAmount | currency:'INR':'symbol':'1.0-2' }}
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="createdByName">
+              <th mat-header-cell *matHeaderCellDef>Recorded By</th>
+              <td mat-cell *matCellDef="let e">
+                {{ e.createdByName }}
+                <small class="muted-time">({{ e.createdAt | date:'shortTime' }})</small>
+              </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="entryColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: entryColumns"></tr>
+          </table>
+        </div>
+
+        <mat-paginator
+          [length]="entriesTotal()"
+          [pageIndex]="page() - 1"
+          [pageSize]="limit()"
+          [pageSizeOptions]="[10, 25, 50, 100]"
+          (page)="onPageChange($event)"
+          showFirstLastButtons
+        ></mat-paginator>
+      </mat-tab>
+
+      <mat-tab label="Driver Summary ({{ driverRows().length }})">
+        <div class="table-scroll">
+          <table mat-table [dataSource]="driverRows()" class="report-table">
+            <ng-container matColumnDef="serialNumber">
+              <th mat-header-cell *matHeaderCellDef>Sr. No.</th>
+              <td mat-cell *matCellDef="let r"><strong>#{{ r.serialNumber }}</strong></td>
+            </ng-container>
+
+            <ng-container matColumnDef="driverName">
+              <th mat-header-cell *matHeaderCellDef>Driver Name</th>
+              <td mat-cell *matCellDef="let r">
+                <a [routerLink]="['/drivers', r.driverId]" class="driver-link">{{ r.driverName }}</a>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="mobile">
+              <th mat-header-cell *matHeaderCellDef>Mobile</th>
+              <td mat-cell *matCellDef="let r">{{ r.mobile }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="branchesVisited">
+              <th mat-header-cell *matHeaderCellDef>Branches</th>
+              <td mat-cell *matCellDef="let r">{{ r.branchesVisited.join(', ') }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="totalEntries">
+              <th mat-header-cell *matHeaderCellDef>Entries</th>
+              <td mat-cell *matCellDef="let r">{{ r.totalEntries }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="totalPartyAmount">
+              <th mat-header-cell *matHeaderCellDef>Total Party</th>
+              <td mat-cell *matCellDef="let r" class="currency-value">
+                {{ r.totalPartyAmount | currency:'INR':'symbol':'1.0-2' }}
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="totalCommissionAmount">
+              <th mat-header-cell *matHeaderCellDef>Commission</th>
+              <td mat-cell *matCellDef="let r" class="currency-value">
+                {{ r.totalCommissionAmount | currency:'INR':'symbol':'1.0-2' }}
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="totalCash">
+              <th mat-header-cell *matHeaderCellDef>Cash</th>
+              <td mat-cell *matCellDef="let r" class="currency-value">
+                {{ r.totalCash | currency:'INR':'symbol':'1.0-2' }}
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="totalOnline">
+              <th mat-header-cell *matHeaderCellDef>Online</th>
+              <td mat-cell *matCellDef="let r" class="currency-value">
+                {{ r.totalOnline | currency:'INR':'symbol':'1.0-2' }}
+              </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="driverColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: driverColumns"></tr>
+          </table>
+        </div>
+      </mat-tab>
+
+      <mat-tab label="Branch Summary ({{ branchRows().length }})">
+        <div class="table-scroll">
+          <table mat-table [dataSource]="branchRows()" class="report-table">
+            <ng-container matColumnDef="branchName">
+              <th mat-header-cell *matHeaderCellDef>Branch</th>
+              <td mat-cell *matCellDef="let b">
+                <span class="badge badge-branch">{{ b.branchName }}</span>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="uniqueDriversCount">
+              <th mat-header-cell *matHeaderCellDef>Unique Drivers</th>
+              <td mat-cell *matCellDef="let b">{{ b.uniqueDriversCount }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="totalEntries">
+              <th mat-header-cell *matHeaderCellDef>Total Entries</th>
+              <td mat-cell *matCellDef="let b">{{ b.totalEntries }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="normalEntries">
+              <th mat-header-cell *matHeaderCellDef>Normal</th>
+              <td mat-cell *matCellDef="let b">{{ b.normalEntries }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="quickEntries">
+              <th mat-header-cell *matHeaderCellDef>Quick</th>
+              <td mat-cell *matCellDef="let b">{{ b.quickEntries }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="totalPartyAmount">
+              <th mat-header-cell *matHeaderCellDef>Party Amount</th>
+              <td mat-cell *matCellDef="let b" class="currency-value">
+                {{ b.totalPartyAmount | currency:'INR':'symbol':'1.0-2' }}
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="totalCommissionAmount">
+              <th mat-header-cell *matHeaderCellDef>Commission</th>
+              <td mat-cell *matCellDef="let b" class="currency-value">
+                {{ b.totalCommissionAmount | currency:'INR':'symbol':'1.0-2' }}
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="totalCash">
+              <th mat-header-cell *matHeaderCellDef>Cash</th>
+              <td mat-cell *matCellDef="let b" class="currency-value">
+                {{ b.totalCash | currency:'INR':'symbol':'1.0-2' }}
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="totalOnline">
+              <th mat-header-cell *matHeaderCellDef>Online</th>
+              <td mat-cell *matCellDef="let b" class="currency-value">
+                {{ b.totalOnline | currency:'INR':'symbol':'1.0-2' }}
+              </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="branchColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: branchColumns"></tr>
+          </table>
+        </div>
+      </mat-tab>
+    </mat-tab-group>
+  </mat-card>
+</div>
